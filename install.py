@@ -8,7 +8,8 @@ from pathlib import Path
 import shlex
 import subprocess
 from hub.store import STATE
-from hub.integration import patch_writer
+from hub.integration import patch_writer,ensure_tagging_reminder
+from hub.skill_install import install_skill,remove_skill
 
 ROOT=Path(__file__).resolve().parent
 HOME=Path.home()
@@ -23,6 +24,8 @@ def main():
     icon=HOME/'.local/share/icons/hicolor/scalable/apps/group.alnitak.CodexHub.svg'
     legacy_desktop=HOME/'.local/share/applications/codex-hub.desktop'
     marker=STATE/'audit-outbox.enabled';manifest=STATE/'installation.json'
+    saved=json.loads(manifest.read_text()) if manifest.exists() else {}
+    skill_destination=Path(os.environ.get('CODEX_HOME',str(HOME/'.codex')))/'skills/codex-agent-hub'
     if a.uninstall:
         subprocess.run(['systemctl','--user','disable','--now','codex-hub.service'],check=False)
         if marker.exists():marker.unlink()
@@ -30,10 +33,14 @@ def main():
             m=json.loads(manifest.read_text())
             if hashlib.sha256(WRITER.read_bytes()).hexdigest()==m['writer_installed_sha256']:WRITER.write_bytes((STATE/'audit-writer.original.py').read_bytes())
             else:print('Audit writer changed after installation: retained it; preservation is disabled by marker removal.')
+        if saved.get('skill_files'):
+            retained=remove_skill(Path(saved.get('skill_destination',str(skill_destination))),saved['skill_files'])
+            if retained:print('Retained locally edited skill files:',', '.join(retained))
         for path in (unit,desktop,legacy_desktop,launcher,icon):path.unlink(missing_ok=True)
         subprocess.run(['systemctl','--user','daemon-reload'],check=False)
         print('Uninstalled service/launcher. Private archive retained at',STATE);return
     STATE.mkdir(parents=True,exist_ok=True,mode=0o700);STATE.chmod(0o700)
+    skill_files=install_skill(ROOT/'skills/codex-agent-hub',skill_destination,saved.get('skill_files'))
     wrapper='#!/bin/sh\numask 077\ncd '+shlex.quote(str(ROOT))+' || exit 1\nexec /usr/bin/python3 -m hub "$@"\n'
     write(launcher,wrapper,0o700)
     write(unit,f'''[Unit]
@@ -69,14 +76,16 @@ StartupNotify=true
     subprocess.run(['update-desktop-database',str(desktop.parent)],check=False)
     if not (STATE/'audit-writer.original.py').exists():write(STATE/'audit-writer.original.py',WRITER.read_text())
     text=WRITER.read_text()
-    if '# BEGIN CODEX HUB OUTBOX V1' not in text:
-        patched=patch_writer(WRITER);compile(patched,str(WRITER),'exec')
+    patched=patch_writer(WRITER) if '# BEGIN CODEX HUB OUTBOX V1' not in text else ensure_tagging_reminder(text)
+    if patched!=text:
+        compile(patched,str(WRITER),'exec')
         # Atomic install, retaining the original permission bits.
         temp=WRITER.with_suffix('.hub-tmp');temp.write_text(patched);temp.chmod(WRITER.stat().st_mode & 0o777);os.replace(temp,WRITER)
     write(STATE/'auto-window.enabled','Open one window for newly observed interactive root sessions. Remove to disable.\n')
     write(marker,'Optional durable audit preservation; remove to disable.\n')
-    write(manifest,json.dumps({'root':str(ROOT),'writer_installed_sha256':hashlib.sha256(WRITER.read_bytes()).hexdigest()},indent=2))
+    write(manifest,json.dumps({'root':str(ROOT),'writer_installed_sha256':hashlib.sha256(WRITER.read_bytes()).hexdigest(),'skill_destination':str(skill_destination),'skill_files':skill_files},indent=2))
     subprocess.run(['systemctl','--user','daemon-reload'],check=True);subprocess.run(['systemctl','--user','enable','--now','codex-hub.service'],check=True)
+    print('Agent skill:',skill_destination)
     print('Installed. Open: codex-hub gui\nCollector: systemctl --user status codex-hub.service\nArchive:',STATE)
 
 if __name__=='__main__':main()

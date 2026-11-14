@@ -65,7 +65,7 @@ The private archive is `~/.local/share/codex-hub/`. `profiles.json`, if present,
 
 Installation backs up the existing audit writer in the archive and adds a small optional outbox after its successful canonical save, under its existing lock. Its validation, authorship, mnemonic rules, atomic audit replacement and three-entry retention remain in place. Outbox failures emit a warning and cannot block Codex. Future accepted digests remain recoverable while the collector is stopped. Historical rotated digests are recoverable only if successful writer receipts still exist; the hub does not invent them.
 
-Append optional repeatable `--fact ID` flags to the **existing** audit `record` command. `codex-hub checklist` lists eight concrete predicates and definitions. No extra reporting action or inference turn is needed. Tags have vocabulary version 1; untagged history is unknown, never confirmed false. Corrected same-turn digests update the current record while preserving prior accepted versions. Outbox timestamps have subsecond resolution to order rapid corrections.
+The owner-approved audit rules require reviewing the factual checklist with every existing whole-turn record. Append repeatable `--fact ID` flags for every applicable predicate to that **same** audit `record` command; omit all flags when none applies. `codex-hub checklist` lists eight concrete predicates and definitions. No extra reporting action or inference turn is needed. Tags have vocabulary version 1; untagged history is unknown, never confirmed false. Corrected same-turn digests update the current record while preserving prior accepted versions. Outbox timestamps have subsecond resolution to order rapid corrections.
 
 Remove `audit-outbox.enabled` to disable preservation; remove `auto-window.enabled` to disable automatic opening. Never manually assert machine-derived token/model/tool fields in the checklist.
 
@@ -78,7 +78,7 @@ codex-hub archive backup --to /private/path/codex-hub-2026-11-12.sqlite
 
 Backup uses SQLite's consistent online backup API and refuses to overwrite an existing destination. It contains preserved events, digests, references, auxiliary source versions and analytics. For an exact installation backup, also copy the profile configuration, installation manifest and digest outbox after stopping collection/audit writes. Queries are disposable exports.
 
-Uninstall stops/disables the service and removes the launcher and desktop entry, retaining all private history. It restores the original audit writer only if the installed file still matches this installation's checksum; otherwise it disables the outbox marker and leaves later edits intact. No guardian, sandbox, approval policy or trace setting is changed. No canonical AGENTS.md is edited. Codex remains usable without the service or application.
+Uninstall stops/disables the service and removes the launcher and desktop entry, retaining all private history. It restores the original audit writer only if the installed file still matches this installation's checksum; otherwise it disables the outbox marker and leaves later edits intact. No guardian, sandbox, approval policy or trace setting is changed. The installer does not edit canonical AGENTS.md; any owner-approved audit-policy changes are managed separately. Codex remains usable without the service or application.
 
 Updates: stop the service, take a backup, update these source files, run the tests and rerun the installer, then restart. Schema 1 uses additive/idempotent setup; incompatible future migrations must explicitly version and back up the archive. Current release has no retention deletion job; monitor disk use and back up before removing history.
 
@@ -121,3 +121,11 @@ Rebuild takes the collector lock, stages derived results and publishes them atom
 ## GitHub source backup
 
 See [BACKUP.md](BACKUP.md) for repository contents, restoration and the separate private history-backup boundary.
+
+## Agent skill and audit-rule adoption
+
+Installation includes the normally discoverable `codex-agent-hub` skill under `${CODEX_HOME:-~/.codex}/skills/codex-agent-hub`. The source package is `skills/codex-agent-hub/`. It teaches bounded historical queries, accounting/coverage limits and the existing whole-turn digest plus factual-tag procedure. Explicit invocation is `$codex-agent-hub`; automatic skill discovery is enabled.
+
+On this host the owner-authorized `/home/director/AGENTS.md` audit rules require checklist review on the same `record` and require loading this skill when using the Hub. The full tagging guide is also in `/home/director/.codex/AUDIT_WORKFLOW.md`, and the existing writer reminder points there. This changes instructions, not the disabled Stop hook or approval/security behavior. Existing sessions should reread the canonical policy/skill; fresh Codex instances discover the installed skill normally. No extra summary turn, invented tags or forced nonempty selection is required.
+
+Skill updates/removal use installed file hashes. Locally edited skill files are preserved: an update refuses to overwrite them, and uninstall retains them. Installing this app on another host does not silently modify that owner's canonical policy; the packaged skill carries its own tagging guide for adoption there.

@@ -1,6 +1,6 @@
 # GitHub source backup
 
-This private repository backs up the Codex Agent Hub application source, installation code, tests, icon, functional handoff documents and pinned vendored parser. The repository's `.gitignore` uses an explicit allowlist so unrelated audit artifacts cannot be added accidentally.
+This private repository backs up the Codex Agent Hub application source, installation code, tests, icon, functional handoff documents, the agent skill/tagging guide and pinned vendored parser. The repository's `.gitignore` uses an explicit allowlist so unrelated audit artifacts cannot be added accidentally.
 
 It intentionally excludes local Codex sessions, prompt dumps, account/configuration inventories, raw trace captures, audit-writer backups, generated activity reports, screenshots of private activity, retained command outputs and the runtime SQLite archive. Some verification documents reference these local-only receipts; they are not part of the GitHub backup.
 
@@ -28,3 +28,5 @@ The runtime archive is normally `~/.local/share/codex-hub/history.sqlite`. A com
 ## Future source snapshots
 
 Review `git status --short` and `git diff` before committing. Push ordinary commits to `origin/main`, without force. Verify the uploaded revision using `git ls-remote origin refs/heads/main` and compare it with `git rev-parse HEAD`. New file categories require a deliberate allowlist change.
+
+The source includes the Hub skill and its tag guide. This host's canonical audit policy and existing project-policy mirrors remain owner-controlled local files, not repository AGENTS.md copies. Installation registers the skill but does not rewrite a new host's policy.

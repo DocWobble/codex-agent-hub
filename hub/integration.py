@@ -16,6 +16,16 @@ FACTS={
  'external_blocker':'Ended blocked by an unavailable external dependency.',
 }
 
+def ensure_tagging_reminder(text):
+    marker='Review factual tags in '
+    if marker in text:return text
+    anchors=[line for line in text.splitlines(keepends=True) if 'If orientation is needed, use history --budget 600' in line]
+    if len(anchors)!=1:raise ValueError('Audit reminder changed; preserve it and review the tagging insertion')
+    guide=Path.home()/'.codex/AUDIT_WORKFLOW.md'
+    insertion="            'Review factual tags in "+str(guide)+"; add --fact ID for each applicable predicate to this same record, or none when no fact applies. '\n"
+    return text.replace(anchors[0],insertion+anchors[0],1)
+
+
 def patch_writer(path,install=True):
     text=path.read_text()
     if START in text:
@@ -52,4 +62,4 @@ def patch_writer(path,install=True):
     anchor="    writer.add_argument('--summary',"
     position=text.index(anchor)
     text=text[:position]+"    writer.add_argument('--fact', action='append', choices="+repr(list(FACTS))+", help='Optional additive factual checklist; no grades. See codex-hub checklist.')\n"+text[position:]
-    return text
+    return ensure_tagging_reminder(text)

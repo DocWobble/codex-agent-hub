@@ -16,6 +16,9 @@
 /tools/*
 !/tools/verify_desktop.py
 !/tools/verify_desktop_interactions.py
+!/skills/
+/skills/*
+!/skills/codex-agent-hub/
 !/assets/
 /assets/*
 !/assets/*.svg

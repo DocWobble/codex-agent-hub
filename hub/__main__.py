@@ -47,7 +47,7 @@ def main():
         elif a.area=='metrics':r=METRICS
         elif a.area=='checklist':
             from .integration import FACTS
-            r={'vocabulary':1,'usage':'Append --fact ID (repeatable) to the existing audit_log.py record command. No additional reporting turn. Untagged history means unknown, not false.','facts':FACTS}
+            r={'vocabulary':1,'usage':'Review the factual checklist with the existing required whole-turn audit digest; append --fact ID for every applicable predicate, or none when none applies. No additional reporting turn. Untagged history means unknown, not false.','facts':FACTS}
         elif a.area=='record':
             r=record(a.id);raw=dumps(r.pop('raw'));r.update(raw_characters=len(raw),raw_page=raw[a.offset:a.offset+min(a.chars,16000)],next_offset=a.offset+min(a.chars,16000) if len(raw)>a.offset+min(a.chars,16000) else None)
             if a.raw:r['raw_export']=str(STATE/'records'/(a.id+'.json'));Path(r['raw_export']).parent.mkdir(exist_ok=True,mode=0o700);Path(r['raw_export']).write_text(raw)
