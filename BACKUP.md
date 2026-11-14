@@ -1,0 +1,30 @@
+# GitHub source backup
+
+This private repository backs up the Codex Agent Hub application source, installation code, tests, icon, functional handoff documents and pinned vendored parser. The repository's `.gitignore` uses an explicit allowlist so unrelated audit artifacts cannot be added accidentally.
+
+It intentionally excludes local Codex sessions, prompt dumps, account/configuration inventories, raw trace captures, audit-writer backups, generated activity reports, screenshots of private activity, retained command outputs and the runtime SQLite archive. Some verification documents reference these local-only receipts; they are not part of the GitHub backup.
+
+## Restore the application
+
+```sh
+git clone https://github.com/DocWobble/codex-agent-hub.git
+cd codex-agent-hub
+/usr/bin/python3 -m unittest discover -s tests -v
+/usr/bin/python3 install.py
+```
+
+GTK4, libadwaita, PyGObject, Cairo, Zstandard and a user systemd session are required. The audit integration and its fixture tests currently expect the existing local audit writer at `/home/director/.codex/hooks/audit_log.py`; installation on another machine needs that host's audit policy/writer reviewed first. Cloning source does not recreate collected history or make host-specific absolute paths portable.
+
+On this machine, the running installation continues using `/home/director/codex-token-audit`. Do not move that directory without updating/reinstalling its launcher and user service.
+
+## Back up collected history separately
+
+```sh
+codex-hub archive backup --to /private/backup/location/history.sqlite
+```
+
+The runtime archive is normally `~/.local/share/codex-hub/history.sqlite`. A complete installation backup should also preserve the private profiles configuration, digest outbox, audit-writer original and installation manifest. Keep this sensitive data out of Git. The repository alone is an application-source backup, not a backup of your Codex account or collected transcripts.
+
+## Future source snapshots
+
+Review `git status --short` and `git diff` before committing. Push ordinary commits to `origin/main`, without force. Verify the uploaded revision using `git ls-remote origin refs/heads/main` and compare it with `git rev-parse HEAD`. New file categories require a deliberate allowlist change.

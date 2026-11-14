@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="tile" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#263f4d"/><stop offset="1" stop-color="#101c26"/></linearGradient>
+  <linearGradient id="signal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8f4e7"/><stop offset="1" stop-color="#50bdb3"/></linearGradient>
+ </defs>
+ <rect x="24" y="32" width="464" height="464" rx="106" fill="#091218"/>
+ <rect x="24" y="16" width="464" height="464" rx="106" fill="url(#tile)"/>
+ <rect x="26" y="18" width="460" height="460" rx="104" fill="none" stroke="#476473" stroke-width="4"/>
+ <path d="M157 136h-35v224h35M355 136h35v224h-35" fill="none" stroke="#7e9cae" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M156 268h44l30-77 49 134 30-79h47" fill="none" stroke="#061c23" stroke-width="29" stroke-linecap="round" stroke-linejoin="round"/>
+ <path d="M156 258h44l30-77 49 134 30-79h47" fill="none" stroke="url(#signal)" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>
+ <circle cx="356" cy="236" r="15" fill="#b8f4e7"/>
+ <rect x="225" y="389" width="62" height="7" rx="3.5" fill="#4c7483"/>
+</svg>
