@@ -8,7 +8,7 @@ from .query import query,record,health,FILTERS,METRICS
 def main():
     p=argparse.ArgumentParser(prog='codex-hub',description='Private Codex history · browse → filter → compare → inspect. No model calls.')
     sub=p.add_subparsers(dest='area',required=True)
-    for area in ('overview','models','sessions','projects','events','digests','quotas','sources','search','auxiliary'):
+    for area in ('overview','models','sessions','projects','events','digests','quotas','sources','search','auxiliary','requests','verification','activity'):
         parent=sub.add_parser(area,help={'models':'Compare effective model × reasoning effort','search':'Search preserved source text','sources':'Source coverage and parser health'}.get(area,'Browse '+area))
         commands=parent.add_subparsers(dest='command',required=True);cmd=commands.add_parser('query' if area=='search' else 'list',help='Filter and save full selection; show a bounded page')
         for name in FILTERS:cmd.add_argument('--'+name,help='Comma-separated additive semantic tags' if name=='tag' else None)
@@ -19,12 +19,17 @@ def main():
     sub.add_parser('health',help='Collection freshness, coverage and warnings')
     sub.add_parser('checklist',help='Optional facts for the existing whole-turn audit record')
     sub.add_parser('metrics',help='Shared metric definitions and units')
+    report=sub.add_parser('performance-report',help='Render the local performance acceptance study from saved Hub selections')
+    report.add_argument('folder')
     sub.add_parser('reclassify',help='Rebuild versioned command classifications from archived originals; pause collection first')
     sub.add_parser('collect',help='Import/reconcile now without starting a service')
     sub.add_parser('daemon',help='Independent background collector')
     gui=sub.add_parser('gui',help='Open/reuse the native desktop window');gui.add_argument('--smoke',help=argparse.SUPPRESS)
     a=p.parse_args()
     try:
+        if a.area=='performance-report':
+            from .performance_report import main as performance_report
+            return performance_report(a.folder)
         if a.area=='daemon':
             from .collect import run
             return run()

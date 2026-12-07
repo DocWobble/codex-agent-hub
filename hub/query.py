@@ -1,6 +1,7 @@
 """One set of query definitions for the desktop and CLI. No inferred quota billing."""
 import datetime as dt
 import json
+import re
 import uuid
 from .store import connect,STATE,dumps
 
@@ -11,6 +12,18 @@ METRICS={
  'failed_tests_per_million_input':{'unit':'observed runs / million input tokens','definition':'Nonzero exits of directly scoped test commands / request input * 1,000,000; null if no input or no known direct test exits'},
 }
 FILTERS=('project','path','session','turn','model','effort','action','tool','q','since','until','profile','tag','lineage','role')
+
+def time_bound(value, now):
+    relative = re.fullmatch(r'(\d+)([mhdw])', value)
+    if relative:
+        amount, unit = relative.groups()
+        seconds = int(amount) * {'m': 60, 'h': 3600, 'd': 86400, 'w': 604800}[unit]
+        return (now - dt.timedelta(seconds=seconds)).isoformat()
+    try:
+        dt.datetime.fromisoformat(value)
+    except ValueError:
+        raise ValueError(f'Invalid time filter {value!r}; use an ISO date/time or a duration like 30d.') from None
+    return value
 
 def where(filters,alias='e'):
     terms=[];args=[]
@@ -30,10 +43,7 @@ def where(filters,alias='e'):
         for tag in tags:add(f"EXISTS(SELECT 1 FROM digests d,json_each(d.tags) t WHERE d.session={alias}.session AND d.turn={alias}.turn AND t.value=?)",tag)
     for key,op in [('since','>='),('until','<')]:
         if filters.get(key):
-            value=filters[key]
-            if key=='since' and value in ('1m','5m','1h','1d','1w'):
-                value=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(seconds={'1m':60,'5m':300,'1h':3600,'1d':86400,'1w':604800}[value])).isoformat()
-            add(f'julianday({alias}.ts){op}julianday(?)',value)
+            add(f'julianday({alias}.ts){op}julianday(?)',filters[key])
     if filters.get('role'):
         add(f'EXISTS(SELECT 1 FROM sessions s WHERE s.profile={alias}.profile AND s.id={alias}.session AND s.role LIKE ?)','%'+filters['role']+'%')
     if filters.get('lineage'):
@@ -63,7 +73,12 @@ def query(filters=None,area='overview',limit=20,offset=0,save=True,cancel=None):
     finally:c.close()
 
 def _query(c,filters,area,limit,offset,save):
-    filters=filters or {};w,args=where(filters)
+    filters=dict(filters or {})
+    now=dt.datetime.now(dt.timezone.utc)
+    for key in ('since','until'):
+        if filters.get(key):
+            filters[key]=time_bound(filters[key],now)
+    w,args=where(filters)
     # A selected action/path describes a cohort of turns; aggregate the requests of those turns once.
     c.execute("CREATE TEMP TABLE selection AS SELECT e.id,e.profile,e.session,e.turn,e.ts,e.kind,e.model,e.effort,e.cwd,e.tool,e.action,e.outcome,e.duration,coalesce(a.operation,e.id) operation_id FROM events e LEFT JOIN identities a ON a.event=e.id WHERE "+w,args)
     c.execute('CREATE INDEX selection_id ON selection(id)')
@@ -116,9 +131,7 @@ def _query(c,filters,area,limit,offset,save):
                 else:dw.append(f'd.{col}=?');da.append(filters[key])
         for key,op in [('since','>='),('until','<')]:
             if filters.get(key):
-                val=filters[key]
-                if val in ('1m','5m','1h','1d','1w'):val=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(seconds={'1m':60,'5m':300,'1h':3600,'1d':86400,'1w':604800}[val])).isoformat()
-                dw.append(f'julianday(d.ts){op}julianday(?)');da.append(val)
+                dw.append(f'julianday(d.ts){op}julianday(?)');da.append(filters[key])
         if filters.get('q'):dw.append('d.summary LIKE ?');da.append('%'+filters['q']+'%')
         if any(filters.get(k) for k in ('path','action','tool','model','effort','lineage','profile')):dw.append('EXISTS(SELECT 1 FROM selection e WHERE e.session=d.session AND e.turn=d.turn)')
         if filters.get('tag'):
@@ -128,6 +141,28 @@ def _query(c,filters,area,limit,offset,save):
         rows=[dict(r) for r in c.execute(sql if save else sql+' LIMIT ? OFFSET ?',da if save else da+[limit,offset])]
     elif area=='quotas':
         sql='SELECT q.* FROM quotas q JOIN selection e ON e.id=q.event ORDER BY q.ts DESC'
+    elif area=='requests':
+        sql='SELECT *, input-cached noncached FROM usage ORDER BY ts,id'
+    elif area=='verification':
+        sql="""SELECT v.*, coalesce(json_extract(e.raw,'$.payload.item.cwd'), v.cwd) workdir,
+            json_extract(c.details,'$.invocations[0].argv') argv
+            FROM verification_runs v JOIN events e ON e.id=v.id
+            LEFT JOIN command_classifications c ON c.event=v.id
+                AND c.version=(SELECT max(version) FROM command_classifications WHERE event=v.id)
+            ORDER BY v.ts,v.id"""
+    elif area=='activity':
+        sql="""SELECT s.*, json_extract(e.raw,'$.payload.started_at_ms') started_at_ms,
+            json_extract(e.raw,'$.payload.completed_at_ms') completed_at_ms,
+            CASE WHEN s.tool='SubAgentActivity'
+                THEN json_extract(e.raw,'$.payload.item.kind') END agent_activity,
+            CASE WHEN s.tool='SubAgentActivity'
+                THEN json_extract(e.raw,'$.payload.item.agent_thread_id') END agent_session,
+            CASE WHEN s.tool='SubAgentActivity'
+                THEN json_extract(e.raw,'$.payload.item.agent_path') END agent_path,
+            CASE WHEN s.action='task_started'
+                THEN json_extract(e.raw,'$.payload.turn_attribution.turn_trigger') END turn_trigger
+            FROM selection s JOIN events e ON e.id=s.id
+            ORDER BY s.ts,s.id"""
     elif area=='auxiliary':
         sql="SELECT id,source,table_name,length(raw) archived_characters FROM projections"
         if filters.get('q'):
@@ -142,7 +177,12 @@ def _query(c,filters,area,limit,offset,save):
     if area in ('models','sources'):count=len(rows)
     # Attach exact references to every event preview; full raw content is opt-in.
     if area in ('overview','events','search'):
-        for row in rows:row['references']=[dict(r) for r in c.execute('SELECT path,offset,line FROM refs WHERE event=?',(row['id'],))]
+        references={}
+        for ref in c.execute('SELECT r.event,r.path,r.offset,r.line FROM refs r JOIN selection s ON s.id=r.event'):
+            references.setdefault(ref['event'],[]).append({
+                'path':ref['path'],'offset':ref['offset'],'line':ref['line']})
+        for row in rows:
+            row['references']=references.get(row['id'],[])
     if area=='auxiliary':totals={'usage_attribution':'Unassociated source projections; no additive token accounting'};groups=[];series=[]
     coverage=health(c);coverage.pop('inventory')
     result={'definition_version':2,'classifier_version':coverage['meta'].get('classifier_version','1'),'area':area,'filters':filters,'totals':totals,'model_effort':groups,'hourly':series,'count':count,'coverage':coverage,'rows':rows}
