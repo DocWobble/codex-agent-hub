@@ -13,7 +13,7 @@ cd codex-agent-hub
 /usr/bin/python3 install.py
 ```
 
-GTK4, libadwaita, PyGObject, Cairo, Zstandard and a user systemd session are required. The audit integration and its fixture tests currently expect the existing local audit writer at `/home/director/.codex/hooks/audit_log.py`; installation on another machine needs that host's audit policy/writer reviewed first. Cloning source does not recreate collected history or make host-specific absolute paths portable.
+GTK4, libadwaita, PyGObject, Cairo, Zstandard and a user systemd session are required. The default fresh installation does not require an audit writer. The optional audit integration requires review of a compatible existing writer. The real-writer integration test is skipped when its fixture is absent; set `CODEX_HUB_TEST_AUDIT_WRITER` to an already integrated test fixture to exercise it. Cloning source does not recreate collected history or make host-specific absolute paths portable.
 
 Keep the installed source checkout in place. Moving it requires updating or reinstalling the launcher and user service.
 
