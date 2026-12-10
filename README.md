@@ -2,7 +2,7 @@
 
 A native GTK 4 / Adwaita desktop application, independent user-service collector and bounded agent CLI for Codex activity and historical evidence. Explore sessions, projects, model/effort usage, source references and searchable digests through a shared local query engine. Everything runs locally, without model calls, a web server or outbound telemetry.
 
-**Release status:** public developer preview. The core application was exercised on the development workstation; installation currently assumes a compatible pre-existing local audit writer. See [installation requirements](#installation-and-operation), [verification](VERIFICATION.md) and the [functional specification](codex_agent_hub_functional_handoff/FUNCTIONAL_SPEC.md).
+**Release status:** public developer preview. The core application was exercised on the development workstation. Default fresh installation does not require or modify a local audit writer; the optional integration requires a compatible existing writer. See [installation requirements](#installation-and-operation), [verification](VERIFICATION.md) and the [functional specification](codex_agent_hub_functional_handoff/FUNCTIONAL_SPEC.md).
 
 ## Open and use
 
@@ -49,7 +49,7 @@ The actual populated-window screenshot is kept locally at `evidence/desktop.png`
 
 ## Installation and operation
 
-Requires the installed system Python 3, PyGObject, GTK 4, libadwaita, Cairo bindings, `zstd` and a user systemd session. The vendored parser is included. Install the required system packages for your distribution. Before running `install.py`, inspect the existing `~/.codex/hooks/audit_log.py` and confirm it matches the supported audit integration; installation patches that file and is not yet a generic clean-machine installer. To inspect the source without installing, run `/usr/bin/python3 -m hub --help` from the repository root.
+Requires the installed system Python 3, PyGObject, GTK 4, libadwaita, Cairo bindings, `zstd` and a user systemd session. The vendored parser is included. Install the required system packages for your distribution. A fresh default install leaves the audit writer untouched. To enable durable audit-writer integration, inspect `~/.codex/hooks/audit_log.py` and run `install.py --with-audit-integration` only if it is compatible. Upgrades preserve an existing integrated installation. To inspect the source without installing, run `/usr/bin/python3 -m hub --help` from the repository root.
 
 ```sh
 /usr/bin/python3 install.py
@@ -65,7 +65,7 @@ The private archive is `~/.local/share/codex-hub/`. `profiles.json`, if present,
 
 ### Audit preservation and checklist
 
-Installation backs up the existing audit writer in the archive and adds a small optional outbox after its successful canonical save, under its existing lock. Its validation, authorship, mnemonic rules, atomic audit replacement and three-entry retention remain in place. Outbox failures emit a warning and cannot block Codex. Future accepted digests remain recoverable while the collector is stopped. Historical rotated digests are recoverable only if successful writer receipts still exist; the hub does not invent them.
+Opt-in audit integration backs up the existing audit writer in the archive and adds a small optional outbox after its successful canonical save, under its existing lock. Its validation, authorship, mnemonic rules, atomic audit replacement and three-entry retention remain in place. Outbox failures emit a warning and cannot block Codex. Future accepted digests remain recoverable while the collector is stopped. Historical rotated digests are recoverable only if successful writer receipts still exist; the hub does not invent them.
 
 The owner-approved audit rules require reviewing the factual checklist with every existing whole-turn record. Append repeatable `--fact ID` flags for every applicable predicate to that **same** audit `record` command; omit all flags when none applies. `codex-hub checklist` lists eight concrete predicates and definitions. No extra reporting action or inference turn is needed. Tags have vocabulary version 1; untagged history is unknown, never confirmed false. Corrected same-turn digests update the current record while preserving prior accepted versions. Outbox timestamps have subsecond resolution to order rapid corrections.
 
