@@ -65,7 +65,9 @@ class IntegrationTest(HubTest):
         import importlib.util
         from types import SimpleNamespace
         from unittest.mock import patch
-        spec=importlib.util.spec_from_file_location('audit_writer','/home/director/.codex/hooks/audit_log.py');writer=importlib.util.module_from_spec(spec);spec.loader.exec_module(writer)
+        writer_path=Path(os.environ.get('CODEX_HUB_TEST_AUDIT_WRITER',str(Path.home()/'.codex/hooks/audit_log.py')))
+        if not writer_path.is_file():self.skipTest('Optional real audit-writer fixture not installed')
+        spec=importlib.util.spec_from_file_location('audit_writer',writer_path);writer=importlib.util.module_from_spec(spec);spec.loader.exec_module(writer)
         writer.LOG=self.root/'AUDIT_LOG.md';writer.STATE=self.root/'audit-state'
         home=self.root/'fakehome';hubhome=home/'.local/share/codex-hub';hubhome.mkdir(parents=True);(hubhome/'audit-outbox.enabled').write_text('yes')
         args=SimpleNamespace(cwd=str(self.root),session='s',turn='t',mnemonic='test',summary='Observed fixture operation',per=[],fact=['docs_written'])
