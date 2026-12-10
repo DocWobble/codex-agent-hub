@@ -1,18 +1,20 @@
 # Codex Agent Hub
 
-A native GTK 4 / Adwaita desktop application, independent user-service collector and bounded agent CLI. Everything runs locally, without model calls, a web server or telemetry. The revised functional handoff is under `codex_agent_hub_functional_handoff/`.
+A native GTK 4 / Adwaita desktop application, independent user-service collector and bounded agent CLI for Codex activity and historical evidence. Explore sessions, projects, model/effort usage, source references and searchable digests through a shared local query engine. Everything runs locally, without model calls, a web server or outbound telemetry.
+
+**Release status:** public developer preview. The core application was exercised on the development workstation; installation currently assumes a compatible pre-existing local audit writer. See [installation requirements](#installation-and-operation), [verification](VERIFICATION.md) and the [functional specification](codex_agent_hub_functional_handoff/FUNCTIONAL_SPEC.md).
 
 ## Open and use
 
-Installed for this user. Open **Codex Agent Hub** from the application launcher, or:
+After installation, open **Codex Agent Hub** from the application launcher, or:
 
 ```sh
 codex-hub gui
 codex-hub --help
 codex-hub models list --limit 8
-codex-hub sessions list --project /home/director/aislemarker
-codex-hub events list --path /home/director/aislemarker --action file.change --since 1w
-codex-hub digests list --project /home/director/codex-token-audit
+codex-hub sessions list --project /path/to/project
+codex-hub events list --path /path/to/project --action file.change --since 1w
+codex-hub digests list --project /path/to/project
 codex-hub search query --q 'Driver/library version mismatch'
 codex-hub overview list --since 5m --json
 codex-hub quotas list --limit 4
@@ -47,7 +49,7 @@ The actual populated-window screenshot is kept locally at `evidence/desktop.png`
 
 ## Installation and operation
 
-Requires the installed system Python 3, PyGObject, GTK 4, libadwaita, Cairo bindings, `zstd` and a user systemd session. No pip/npm downloads are needed on this host.
+Requires the installed system Python 3, PyGObject, GTK 4, libadwaita, Cairo bindings, `zstd` and a user systemd session. The vendored parser is included. Install the required system packages for your distribution. Before running `install.py`, inspect the existing `~/.codex/hooks/audit_log.py` and confirm it matches the supported audit integration; installation patches that file and is not yet a generic clean-machine installer. To inspect the source without installing, run `/usr/bin/python3 -m hub --help` from the repository root.
 
 ```sh
 /usr/bin/python3 install.py
@@ -118,7 +120,7 @@ systemctl --user start codex-hub.service
 
 Rebuild takes the collector lock, stages derived results and publishes them atomically. It verifies the complete token-ledger fingerprint and original event counts/content lengths before returning. Collection must be resumed after an interrupted rebuild; staged work can be rerun safely. No Codex-managed source is edited.
 
-## GitHub source backup
+## Source distribution and private history
 
 See [BACKUP.md](BACKUP.md) for repository contents, restoration and the separate private history-backup boundary.
 
@@ -126,6 +128,6 @@ See [BACKUP.md](BACKUP.md) for repository contents, restoration and the separate
 
 Installation includes the normally discoverable `codex-agent-hub` skill under `${CODEX_HOME:-~/.codex}/skills/codex-agent-hub`. The source package is `skills/codex-agent-hub/`. It teaches bounded historical queries, accounting/coverage limits and the existing whole-turn digest plus factual-tag procedure. Explicit invocation is `$codex-agent-hub`; automatic skill discovery is enabled.
 
-On this host the owner-authorized `/home/director/AGENTS.md` audit rules require checklist review on the same `record` and require loading this skill when using the Hub. The full tagging guide is also in `/home/director/.codex/AUDIT_WORKFLOW.md`, and the existing writer reminder points there. This changes instructions, not the disabled Stop hook or approval/security behavior. Existing sessions should reread the canonical policy/skill; fresh Codex instances discover the installed skill normally. No extra summary turn, invented tags or forced nonempty selection is required.
+The development installation adopts the checklist in its owner-controlled local audit policy and points its existing writer reminder to the local workflow guide. Other installations must review and adopt their own policy explicitly. This changes instructions, not the disabled Stop hook or approval/security behavior. Existing sessions should reread the canonical policy/skill; fresh Codex instances discover the installed skill normally. No extra summary turn, invented tags or forced nonempty selection is required.
 
 Skill updates/removal use installed file hashes. Locally edited skill files are preserved: an update refuses to overwrite them, and uninstall retains them. Installing this app on another host does not silently modify that owner's canonical policy; the packaged skill carries its own tagging guide for adoption there.
