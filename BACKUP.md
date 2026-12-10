@@ -1,8 +1,8 @@
-# GitHub source backup
+# Source distribution and private history backup
 
-This private repository backs up the Codex Agent Hub application source, installation code, tests, icon, functional handoff documents, the agent skill/tagging guide and pinned vendored parser. The repository's `.gitignore` uses an explicit allowlist so unrelated audit artifacts cannot be added accidentally.
+This public repository contains the Codex Agent Hub application source, installation code, tests, icon, functional handoff documents, the agent skill/tagging guide and pinned vendored parser. The repository's `.gitignore` uses an explicit allowlist so unrelated audit artifacts cannot be added accidentally.
 
-It intentionally excludes local Codex sessions, prompt dumps, account/configuration inventories, raw trace captures, audit-writer backups, generated activity reports, screenshots of private activity, retained command outputs and the runtime SQLite archive. Some verification documents reference these local-only receipts; they are not part of the GitHub backup.
+It intentionally excludes local Codex sessions, prompt dumps, account/configuration inventories, raw trace captures, audit-writer backups, generated activity reports, screenshots of private activity, retained command outputs and the runtime SQLite archive. Some verification documents reference these local-only receipts; they are not part of the public source distribution.
 
 ## Restore the application
 
@@ -15,7 +15,7 @@ cd codex-agent-hub
 
 GTK4, libadwaita, PyGObject, Cairo, Zstandard and a user systemd session are required. The audit integration and its fixture tests currently expect the existing local audit writer at `/home/director/.codex/hooks/audit_log.py`; installation on another machine needs that host's audit policy/writer reviewed first. Cloning source does not recreate collected history or make host-specific absolute paths portable.
 
-On this machine, the running installation continues using `/home/director/codex-token-audit`. Do not move that directory without updating/reinstalling its launcher and user service.
+Keep the installed source checkout in place. Moving it requires updating or reinstalling the launcher and user service.
 
 ## Back up collected history separately
 
