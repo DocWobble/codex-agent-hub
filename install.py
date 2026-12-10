@@ -39,6 +39,8 @@ def main():
         for path in (unit,desktop,legacy_desktop,launcher,icon):path.unlink(missing_ok=True)
         subprocess.run(['systemctl','--user','daemon-reload'],check=False)
         print('Uninstalled service/launcher. Private archive retained at',STATE);return
+    if not WRITER.is_file():
+        p.error(f'Compatible local audit writer required: {WRITER}. See README.md before installing; no installation files have been changed.')
     STATE.mkdir(parents=True,exist_ok=True,mode=0o700);STATE.chmod(0o700)
     skill_files=install_skill(ROOT/'skills/codex-agent-hub',skill_destination,saved.get('skill_files'))
     wrapper='#!/bin/sh\numask 077\ncd '+shlex.quote(str(ROOT))+' || exit 1\nexec /usr/bin/python3 -m hub "$@"\n'
